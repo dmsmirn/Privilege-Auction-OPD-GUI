@@ -23,8 +23,8 @@
   min-width: 26px;
   padding: 0 8px;
   border-radius: var(--radius-pill);
-  background: var(--color-text);
-  color: var(--color-bg);
+  background: var(--color-accent);
+  color: #fff;
   font-size: 14px;
   text-align: center;
 }

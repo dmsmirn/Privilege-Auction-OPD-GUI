@@ -40,12 +40,12 @@
   font-size: 12px;
 }
 .chip:hover {
-  border-color: var(--color-text);
+  border-color: var(--color-accent);
 }
 .chipActive {
-  background: var(--color-text);
-  border-color: var(--color-text);
-  color: var(--color-bg);
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: #fff;
 }
 .chipActive span {
   background: rgba(255, 255, 255, 0.2);
@@ -67,7 +67,7 @@
 }
 .link:hover .card {
   transform: translateY(-4px);
-  border-color: var(--color-text);
+  border-color: var(--color-accent);
   box-shadow: var(--shadow-lg);
 }
 .top {
@@ -77,7 +77,7 @@
   margin-bottom: var(--space-3);
 }
 .flagged {
-  border: 2px solid var(--color-text);
+  border: 2px solid var(--color-accent);
 }
 .title {
   margin-bottom: var(--space-2);

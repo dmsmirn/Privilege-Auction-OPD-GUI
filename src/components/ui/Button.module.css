@@ -30,8 +30,9 @@
   font-size: 14px;
 }
 .primary {
-  background: var(--color-text);
-  color: var(--color-bg);
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: #fff;
 }
 .secondary {
   background: var(--color-bg);
@@ -39,10 +40,12 @@
   border-color: var(--color-line-strong);
 }
 .primary:not(:disabled):hover {
-  opacity: 0.88;
+  background: var(--color-accent-dark);
+  border-color: var(--color-accent-dark);
   box-shadow: var(--shadow-md);
 }
 .secondary:not(:disabled):hover {
   background: var(--color-surface);
-  border-color: var(--color-text);
+  border-color: var(--color-accent);
+  color: var(--color-accent);
 }

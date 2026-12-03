@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Badge, Button, Card, Input } from '../components/ui'
+import { Badge, Button, Card, EmptyState, Input } from '../components/ui'
 import { useBalance } from '../hooks/useBalance'
 import { useApp } from '../store/context'
 import { formatMoney } from '../utils/format'
@@ -95,11 +95,11 @@ export default function ShopPage() {
 
       <h2 className={extra.section}>Товары</h2>
       {visible.length === 0 ? (
-        <p className="muted">
+        <EmptyState icon="shop" title="Товаров пока нет">
           {isAdmin
-            ? 'Товаров пока нет. Создайте первый выше.'
+            ? 'Создайте первый товар в форме выше и опубликуйте его.'
             : 'Админ ещё не опубликовал товары. Загляните позже.'}
-        </p>
+        </EmptyState>
       ) : (
         <div className="grid">
           {visible.map((item) => {
