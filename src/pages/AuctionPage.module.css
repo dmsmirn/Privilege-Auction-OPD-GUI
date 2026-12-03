@@ -97,14 +97,13 @@
   font-size: 12px;
 }
 .stageDone {
-  color: var(--color-accent) !important;
-  border-color: var(--color-accent-line) !important;
-  background: var(--color-accent-soft) !important;
+  color: var(--color-text) !important;
+  border-color: var(--color-border) !important;
 }
 .stages li.stageNow {
-  background: var(--color-accent);
-  color: #fff !important;
-  border-color: var(--color-accent) !important;
+  background: var(--color-text);
+  color: var(--color-bg) !important;
+  border-color: var(--color-border) !important;
 }
 .burn {
   margin-bottom: var(--space-5);

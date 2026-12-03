@@ -40,8 +40,8 @@
   cursor: pointer;
 }
 .tabActive {
-  background: var(--color-accent);
-  color: #fff;
+  background: var(--color-text);
+  color: var(--color-bg);
 }
 .form {
   width: 100%;

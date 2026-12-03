@@ -8,9 +8,8 @@
   white-space: nowrap;
 }
 .solid {
-  background: var(--color-accent);
-  border-color: var(--color-accent);
-  color: #fff;
+  background: var(--color-text);
+  color: var(--color-bg);
 }
 .outline {
   background: var(--color-bg);
