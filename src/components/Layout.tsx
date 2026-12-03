@@ -7,7 +7,10 @@ import Logo from './Logo'
 const links = [
   { to: '/', label: 'Главная', end: true },
   { to: '/tasks', label: 'Задачи' },
+  { to: '/help', label: 'Помощь' },
   { to: '/auction', label: 'Аукцион' },
+  { to: '/shop', label: 'Магазин' },
+  { to: '/review', label: 'Проверка', adminOnly: true },
   { to: '/demo', label: 'Демо' },
 ]
 
@@ -22,18 +25,20 @@ export default function Layout() {
           <strong>STATA</strong>
         </NavLink>
         <nav className={styles.nav}>
-          {links.map((l) => (
-            <NavLink
-              key={l.to}
-              to={l.to}
-              end={l.end}
-              className={({ isActive }) =>
-                isActive ? `${styles.link} ${styles.active}` : styles.link
-              }
-            >
-              {l.label}
-            </NavLink>
-          ))}
+          {links
+            .filter((l) => !l.adminOnly || group?.isAdmin)
+            .map((l) => (
+              <NavLink
+                key={l.to}
+                to={l.to}
+                end={l.end}
+                className={({ isActive }) =>
+                  isActive ? `${styles.link} ${styles.active}` : styles.link
+                }
+              >
+                {l.label}
+              </NavLink>
+            ))}
         </nav>
         {session && (
           <NavLink

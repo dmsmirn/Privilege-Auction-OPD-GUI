@@ -17,6 +17,8 @@ export interface Task {
   price: number
   status: TaskStatus
   createdAt: string
+  // плановый срок сдачи (если сервер его присылает)
+  deadline?: string
 }
 
 export interface Bid {

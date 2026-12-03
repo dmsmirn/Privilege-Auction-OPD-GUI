@@ -1,21 +1,23 @@
 import { Link } from 'react-router-dom'
-import { getLots, getMe, getTasks } from '../api'
+import { getLots } from '../api'
 import { Badge, Card } from '../components/ui'
 import { useFetch } from '../hooks/useFetch'
+import { useBalance } from '../hooks/useBalance'
+import { useTasks } from '../hooks/useTasks'
 import { useApp } from '../store/context'
 import { formatMoney, isPast, timeLeft, viewStatus } from '../utils/format'
 import styles from './HomePage.module.css'
 
 export default function HomePage() {
-  const { session, group, myTasks, flags } = useApp()
-  const tasks = useFetch(getTasks)
-  const me = useFetch(getMe)
+  const { session, group, myTasks, helpRequests } = useApp()
+  const tasks = useTasks()
+  const me = useBalance()
   const lots = useFetch(getLots)
 
   const all = tasks.data ?? []
   const open = all.filter((t) => viewStatus(t, myTasks) === 'open').length
   const mine = Object.values(myTasks).filter((s) => s === 'in_progress').length
-  const needHelp = Object.values(flags).length
+  const needHelp = helpRequests.filter((r) => r.status === 'open').length
   const activeLots = (lots.data ?? []).filter((l) => !isPast(l.endsAt))
   const nearest = [...activeLots].sort((a, b) =>
     a.endsAt.localeCompare(b.endsAt),
@@ -42,7 +44,7 @@ export default function HomePage() {
       to: '/me',
       title: 'Баллы',
       text: 'За выполненные задачи баллы копятся на счёте. За скорость — бонус, за просрочку — штраф.',
-      value: me.data ? formatMoney(me.data.balance) : '—',
+      value: me.balance !== undefined ? formatMoney(me.balance) : '—',
     },
     {
       to: '/auction',
@@ -94,7 +96,7 @@ export default function HomePage() {
           <span className="muted">
             Задачи с этой отметкой видны всем в ленте.
           </span>
-          <Link to="/tasks">Открыть ленту →</Link>
+          <Link to="/help">Открыть ленту →</Link>
         </Card>
       )}
     </>

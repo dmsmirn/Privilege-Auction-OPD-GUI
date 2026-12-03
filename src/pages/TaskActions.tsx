@@ -1,18 +1,29 @@
 import { useState } from 'react'
-import { Button, Card } from '../components/ui'
+import { Link } from 'react-router-dom'
+import { Button, Card, Input } from '../components/ui'
+import { useBalance } from '../hooks/useBalance'
 import { useApp } from '../store/context'
-import type { ViewStatus } from '../utils/format'
+import type { Task } from '../types'
+import { formatMoney, type ViewStatus } from '../utils/format'
+import { helpAvailability } from '../utils/rules'
 import styles from './TaskDetailPage.module.css'
 
 // Блок действий по схемам «Контроль и оценка» и «Форс-мажор и Помощь»
 export default function TaskActions({
-  id,
+  task,
   status,
 }: {
-  id: string
+  task: Task
   status: ViewStatus
 }) {
   const app = useApp()
+  const id = task.id
+  const { balance } = useBalance()
+  const [helpOpen, setHelpOpen] = useState(false)
+  const [reward, setReward] = useState('')
+  const [helpError, setHelpError] = useState<string>()
+  const attempts = app.attempts[id] ?? 0
+  const avail = helpAvailability(task, attempts, app.startedAt[id])
   const [fmOpen, setFmOpen] = useState(false)
   const [reason, setReason] = useState('')
   const mine = id in app.myTasks
@@ -38,9 +49,9 @@ export default function TaskActions({
           на доработку.
         </p>
         {isAdmin && (
-          <Button onClick={() => app.acceptTask(id)}>
-            Принять работу (админ)
-          </Button>
+          <Link to="/review">
+            <Button>Открыть проверку (админ)</Button>
+          </Link>
         )}
       </Card>
     )
@@ -75,8 +86,9 @@ export default function TaskActions({
           <Button
             variant="secondary"
             size="sm"
-            disabled={app.flags[id] === 'help'}
-            onClick={() => app.askHelp(id)}
+            disabled={app.flags[id] === 'help' || !avail.ok}
+            title={avail.reason}
+            onClick={() => setHelpOpen(true)}
           >
             {app.flags[id] === 'help' ? 'Помощь запрошена' : '🙋 Помощь'}
           </Button>
@@ -89,12 +101,57 @@ export default function TaskActions({
             ⚠️ Форс-мажор
           </Button>
         </div>
+        {app.flags[id] !== 'help' && !avail.ok && (
+          <p className="muted">{avail.reason}</p>
+        )}
+        {attempts > 0 && <p className="muted">Неудачных попыток: {attempts}</p>}
         {app.flags[id] === 'help' && (
           <p className="muted">
-            Задача размещена в ленте с отметкой «нужна помощь».
+            Задача размещена в публичной ленте помощи.{' '}
+            <Link to="/help">Открыть ленту</Link>
           </p>
         )}
       </div>
+
+      {helpOpen && app.flags[id] !== 'help' && (
+        <form
+          className={styles.fm}
+          onSubmit={(e) => {
+            e.preventDefault()
+            const value = Math.floor(Number(reward))
+            if (!value || value <= 0)
+              return setHelpError('Введите награду числом')
+            if (balance === undefined || value > balance) {
+              return setHelpError(
+                `Недостаточно баллов на счёте (есть ${formatMoney(balance ?? 0)})`,
+              )
+            }
+            app.askHelp({ id, title: task.title }, value)
+            setHelpOpen(false)
+          }}
+        >
+          <Input
+            label="Награда помощнику из вашего счёта"
+            inputMode="numeric"
+            value={reward}
+            onChange={(e) => setReward(e.target.value)}
+            error={helpError}
+          />
+          <div className={styles.troubleButtons}>
+            <Button type="submit" size="sm">
+              Разместить в ленте
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => setHelpOpen(false)}
+            >
+              Отмена
+            </Button>
+          </div>
+        </form>
+      )}
 
       {fmOpen && !fmReason && (
         <form

@@ -1,16 +1,117 @@
+import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { getTasks } from '../api'
 import StateView from '../components/StateView'
-import { Badge, Button, Card } from '../components/ui'
-import { useFetch } from '../hooks/useFetch'
+import { Badge, Button, Card, Input } from '../components/ui'
+import { useTasks } from '../hooks/useTasks'
 import { useApp } from '../store/context'
+import type { Task, TaskRank } from '../types'
 import {
   formatMoney,
+  RANKS,
   STATUS_LABEL,
   viewStatus,
   type ViewStatus,
 } from '../utils/format'
 import styles from './TasksPage.module.css'
+import extra from './Extra.module.css'
+
+// Схема «Авторизация»: создание задач для планировщика → распределение между участниками
+function CreateTask({ onDone }: { onDone: () => void }) {
+  const { members, session, createTask } = useApp()
+  const [title, setTitle] = useState('')
+  const [description, setDescription] = useState('')
+  const [basePrice, setBasePrice] = useState('')
+  const [rank, setRank] = useState<TaskRank>('C')
+  const [assignee, setAssignee] = useState('')
+  const [error, setError] = useState<string>()
+
+  function submit(e: FormEvent) {
+    e.preventDefault()
+    const price = Math.floor(Number(basePrice))
+    if (!title.trim()) return setError('Введите название задачи')
+    if (!price || price <= 0)
+      return setError('Базовая цена — число больше нуля')
+    const task: Task = {
+      id: `local-${Date.now()}`,
+      title: title.trim(),
+      description: description.trim(),
+      basePrice: price,
+      rank,
+      k1: 1,
+      k2: 1,
+      k3: 1,
+      price: price + RANKS[rank].m,
+      status: 'open',
+      createdAt: new Date().toISOString(),
+    }
+    createTask(task, assignee || undefined)
+    onDone()
+  }
+
+  return (
+    <Card style={{ marginBottom: 24 }}>
+      <h2>Новая задача</h2>
+      <form className={extra.form} onSubmit={submit}>
+        <Input
+          label="Название"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+        />
+        <Input
+          label="Описание"
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+        />
+        <div className={extra.formGrid}>
+          <Input
+            label="Базовая цена"
+            inputMode="numeric"
+            value={basePrice}
+            onChange={(e) => setBasePrice(e.target.value)}
+          />
+          <div>
+            <span className={extra.label}>Ранг</span>
+            <select
+              className={extra.select}
+              value={rank}
+              onChange={(e) => setRank(e.target.value as TaskRank)}
+            >
+              {(Object.keys(RANKS) as TaskRank[]).map((r) => (
+                <option key={r} value={r}>
+                  {r} · {RANKS[r].title} ({RANKS[r].range})
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+        <div>
+          <span className={extra.label}>Кому назначить</span>
+          <select
+            className={extra.select}
+            value={assignee}
+            onChange={(e) => setAssignee(e.target.value)}
+          >
+            <option value="">Всем (общая лента)</option>
+            {[session?.name, ...members]
+              .filter((m): m is string => Boolean(m))
+              .map((m) => (
+                <option key={m} value={m}>
+                  {m}
+                </option>
+              ))}
+          </select>
+        </div>
+        {error && <p className={extra.error}>{error}</p>}
+        <div className={extra.row}>
+          <Button type="submit">Создать</Button>
+          <Button type="button" variant="secondary" onClick={onDone}>
+            Отмена
+          </Button>
+        </div>
+      </form>
+    </Card>
+  )
+}
 
 type Filter = 'all' | 'mine' | ViewStatus
 
@@ -23,8 +124,9 @@ const FILTERS: { value: Filter; label: string }[] = [
 ]
 
 export default function TasksPage() {
-  const { data, error, loading, reload } = useFetch(getTasks)
-  const { myTasks, flags } = useApp()
+  const { data, error, loading, reload } = useTasks()
+  const { myTasks, flags, group, assignees } = useApp()
+  const [creating, setCreating] = useState(false)
   const [params, setParams] = useSearchParams()
   const filter: Filter = params.get('mine')
     ? 'mine'
@@ -53,6 +155,18 @@ export default function TasksPage() {
         Общая лента задач группы. Награда зависит от ранга задачи, сил, скорости
         и числа попыток — её считает сервер.
       </p>
+
+      {group?.isAdmin &&
+        (creating ? (
+          <CreateTask onDone={() => setCreating(false)} />
+        ) : (
+          <Button
+            style={{ marginBottom: 16 }}
+            onClick={() => setCreating(true)}
+          >
+            + Создать задачу
+          </Button>
+        ))}
 
       <div className={styles.filters}>
         {FILTERS.map((f) => (
@@ -95,6 +209,9 @@ export default function TasksPage() {
                     )}
                     <Badge tone="muted">Ранг {t.rank ?? '—'}</Badge>
                     {t.id in myTasks && <Badge tone="muted">Моя</Badge>}
+                    {assignees[t.id] && (
+                      <Badge tone="muted">Для: {assignees[t.id]}</Badge>
+                    )}
                   </div>
                   <h2 className={styles.title}>{t.title}</h2>
                   <p className={`muted ${styles.desc}`}>{t.description}</p>

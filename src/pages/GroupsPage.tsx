@@ -70,7 +70,14 @@ export default function GroupsPage() {
           <p className="muted">
             Дальше админ создаёт задачи и распределяет их между участниками.
           </p>
-          <Button onClick={() => navigate('/tasks')}>Перейти к задачам</Button>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <Button onClick={() => navigate('/group')}>
+              Настроить группу и участников
+            </Button>
+            <Button variant="secondary" onClick={() => navigate('/tasks')}>
+              Перейти к задачам
+            </Button>
+          </div>
         </Card>
       </>
     )

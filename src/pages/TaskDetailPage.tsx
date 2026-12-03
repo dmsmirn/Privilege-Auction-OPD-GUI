@@ -1,9 +1,7 @@
-import { useCallback } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { getTask } from '../api'
 import StateView from '../components/StateView'
 import { Badge, Card } from '../components/ui'
-import { useFetch } from '../hooks/useFetch'
+import { useTasks } from '../hooks/useTasks'
 import { useApp } from '../store/context'
 import TaskActions from './TaskActions'
 import {
@@ -18,8 +16,8 @@ import styles from './TaskDetailPage.module.css'
 
 export default function TaskDetailPage() {
   const { id = '' } = useParams()
-  const load = useCallback(() => getTask(id), [id])
-  const { data: task, error, loading, reload } = useFetch(load)
+  const { data, error, loading, reload } = useTasks()
+  const task = data?.find((t) => t.id === id)
   const { myTasks, flags } = useApp()
   const status = task ? viewStatus(task, myTasks) : 'open'
 
@@ -29,6 +27,9 @@ export default function TaskDetailPage() {
         ← Все задачи
       </Link>
       <StateView loading={loading} error={error} onRetry={reload}>
+        {!task && !loading && !error && (
+          <p className="muted">Задача не найдена.</p>
+        )}
         {task && (
           <>
             <div className={styles.head}>
@@ -44,7 +45,7 @@ export default function TaskDetailPage() {
 
             <div className={styles.columns}>
               <div className={styles.side}>
-                <TaskActions id={task.id} status={status} />
+                <TaskActions task={task} status={status} />
                 <Card>
                   <h2>Как начисляются баллы</h2>
                   <ul className={styles.rules}>
