@@ -3,15 +3,22 @@ import { useApp } from '../store/context'
 import styles from './Layout.module.css'
 import ErrorBoundary from './ErrorBoundary'
 import Logo from './Logo'
+import { Icon } from './ui'
+import type { IconName } from './ui/Icon'
 
-const links = [
-  { to: '/', label: 'Главная', end: true },
-  { to: '/tasks', label: 'Задачи' },
-  { to: '/help', label: 'Помощь' },
-  { to: '/auction', label: 'Аукцион' },
-  { to: '/shop', label: 'Магазин' },
-  { to: '/review', label: 'Проверка', adminOnly: true },
-  { to: '/demo', label: 'Демо' },
+const links: {
+  to: string
+  label: string
+  icon: IconName
+  end?: boolean
+  adminOnly?: boolean
+}[] = [
+  { to: '/', icon: 'home', label: 'Главная', end: true },
+  { to: '/tasks', icon: 'list', label: 'Задачи' },
+  { to: '/help', icon: 'help', label: 'Помощь' },
+  { to: '/auction', icon: 'gavel', label: 'Аукцион' },
+  { to: '/shop', icon: 'shop', label: 'Магазин' },
+  { to: '/review', icon: 'shield', label: 'Проверка', adminOnly: true },
 ]
 
 export default function Layout() {
@@ -36,7 +43,8 @@ export default function Layout() {
                   isActive ? `${styles.link} ${styles.active}` : styles.link
                 }
               >
-                {l.label}
+                <Icon name={l.icon} size={16} />
+                <span>{l.label}</span>
               </NavLink>
             ))}
         </nav>

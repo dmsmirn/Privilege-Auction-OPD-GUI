@@ -10,7 +10,12 @@
   transition:
     opacity 0.15s,
     background 0.15s,
-    border-color 0.15s;
+    border-color 0.15s,
+    transform 0.1s,
+    box-shadow 0.15s;
+}
+.button:not(:disabled):active {
+  transform: scale(0.97);
 }
 .button:disabled {
   opacity: 0.35;
@@ -34,7 +39,8 @@
   border-color: var(--color-line-strong);
 }
 .primary:not(:disabled):hover {
-  opacity: 0.82;
+  opacity: 0.88;
+  box-shadow: var(--shadow-md);
 }
 .secondary:not(:disabled):hover {
   background: var(--color-surface);

@@ -1,0 +1,10 @@
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--color-text);
+  color: var(--color-bg);
+  font-weight: 700;
+  line-height: 1;
+}

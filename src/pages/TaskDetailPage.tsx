@@ -1,134 +1,151 @@
 import { Link, useParams } from 'react-router-dom'
+import Comments from '../components/Comments'
 import StateView from '../components/StateView'
-import { Badge, Card } from '../components/ui'
+import { Avatar, Badge, Card, Icon, StatusBadge } from '../components/ui'
+import type { IconName } from '../components/ui/Icon'
 import { useTasks } from '../hooks/useTasks'
 import { useApp } from '../store/context'
 import TaskActions from './TaskActions'
 import {
   formatDate,
+  formatHours,
   formatMoney,
-  formatNumber,
   rankInfo,
-  STATUS_LABEL,
   viewStatus,
 } from '../utils/format'
+import { taskMeta } from '../utils/taskMeta'
 import styles from './TaskDetailPage.module.css'
+
+function Info({
+  icon,
+  label,
+  children,
+}: {
+  icon: IconName
+  label: string
+  children: React.ReactNode
+}) {
+  return (
+    <div className={styles.info}>
+      <span className={styles.infoIcon}>
+        <Icon name={icon} size={18} />
+      </span>
+      <div>
+        <div className={styles.infoLabel}>{label}</div>
+        <div className={styles.infoValue}>{children}</div>
+      </div>
+    </div>
+  )
+}
+
+function Person({ name }: { name?: string }) {
+  if (!name) return <span className="muted">Не назначено</span>
+  return (
+    <span className={styles.person}>
+      <Avatar name={name} size={22} /> {name}
+    </span>
+  )
+}
 
 export default function TaskDetailPage() {
   const { id = '' } = useParams()
   const { data, error, loading, reload } = useTasks()
   const task = data?.find((t) => t.id === id)
-  const { myTasks, flags } = useApp()
+  const app = useApp()
+  const { myTasks, flags } = app
   const status = task ? viewStatus(task, myTasks) : 'open'
+  const meta = task ? taskMeta(task, app) : undefined
+  const rank = task ? rankInfo(task.rank) : undefined
 
   return (
     <>
       <Link to="/tasks" className={styles.back}>
-        ← Все задачи
+        <Icon name="back" size={16} /> Все задачи
       </Link>
       <StateView loading={loading} error={error} onRetry={reload}>
         {!task && !loading && !error && (
           <p className="muted">Задача не найдена.</p>
         )}
-        {task && (
+        {task && meta && rank && (
           <>
-            <div className={styles.head}>
-              <h1>{task.title}</h1>
-              <Badge tone="muted">Ранг {rankInfo(task.rank).key}</Badge>
-              <Badge tone={status === 'open' ? 'solid' : 'outline'}>
-                {STATUS_LABEL[status]}
-              </Badge>
-              {flags[task.id] === 'help' && <Badge>🙋 Нужна помощь</Badge>}
-              {flags[task.id] === 'hot' && <Badge>🔥 Горящая</Badge>}
+            <Card className={styles.hero}>
+              <div className={styles.badges}>
+                <StatusBadge status={status} />
+                <Badge tone="solid">Ранг {rank.key}</Badge>
+                {flags[task.id] === 'help' && (
+                  <Badge tone="outline">🙋 Нужна помощь</Badge>
+                )}
+                {flags[task.id] === 'hot' && (
+                  <Badge tone="outline">🔥 Горящая</Badge>
+                )}
+              </div>
+              <h1 className={styles.title}>{task.title}</h1>
+              {task.description && (
+                <p className={styles.desc}>{task.description}</p>
+              )}
+              <div className={styles.reward}>
+                <span className="muted">Награда</span>
+                <b>{formatMoney(task.price)}</b>
+              </div>
+            </Card>
+
+            <div className={styles.infoGrid}>
+              <Info icon="user" label="Кому назначено">
+                <Person name={meta.assignee} />
+              </Info>
+              <Info icon="tag" label="Кто назначил">
+                <Person name={meta.assignedBy} />
+              </Info>
+              <Info icon="shield" label="Кто проверяет">
+                <Person name={meta.reviewer} />
+              </Info>
+              <Info icon="star" label="Ранг">
+                {rank.key} · {rank.title.toLowerCase()}
+              </Info>
+              <Info icon="clock" label="Время на выполнение">
+                {task.plannedHours ? (
+                  formatHours(task.plannedHours)
+                ) : (
+                  <span className="muted">Не указано</span>
+                )}
+              </Info>
+              <Info icon="calendar" label="Срок сдачи">
+                {task.deadline ? (
+                  formatDate(task.deadline)
+                ) : (
+                  <span className="muted">Без срока</span>
+                )}
+              </Info>
             </div>
-            <p className="page-lead">{task.description}</p>
 
             <div className={styles.columns}>
-              <div className={styles.side}>
+              <div className={styles.main}>
                 <TaskActions task={task} status={status} />
+                <Comments taskId={task.id} />
+              </div>
+              <div className={styles.side}>
                 <Card>
                   <h2>Как начисляются баллы</h2>
-                  <ul className={styles.rules}>
+                  <ol className={styles.steps}>
                     <li>
-                      Админ проверяет, что задача выполнена корректно. Если нет
-                      — на доработку.
+                      Проверяющий смотрит, что задача выполнена корректно. Если
+                      нет — на доработку.
                     </li>
                     <li>
                       Сдали <b>раньше срока</b> — бонус за время.
                     </li>
                     <li>
-                      Сдали <b>в срок</b> — цена задачи без бонуса.
+                      Сдали <b>в срок</b> — цена без бонуса.
                     </li>
                     <li>
-                      <b>Просрочили</b> — штраф.
+                      <b>Просрочили</b> — штраф (если он не отключён в группе).
                     </li>
-                  </ul>
+                  </ol>
+                  <p className={`muted ${styles.date}`}>
+                    Создана: {formatDate(task.createdAt)}
+                  </p>
                 </Card>
               </div>
-              <Card>
-                <h2>Как считается награда</h2>
-                <p className={`muted ${styles.formula}`}>
-                  Базовая цена + M × K1 × K2 × K3 − Штраф
-                </p>
-                <table className={styles.table}>
-                  <tbody>
-                    <tr>
-                      <td>Базовая цена</td>
-                      <td className={styles.num}>
-                        {formatMoney(task.basePrice)}
-                      </td>
-                    </tr>
-                    <tr>
-                      <td>
-                        <b>M</b> · ранг {rankInfo(task.rank).key}
-                        <span className="muted">
-                          {' '}
-                          ({rankInfo(task.rank).title.toLowerCase()})
-                        </span>
-                      </td>
-                      <td className={styles.num}>× {rankInfo(task.rank).m}</td>
-                    </tr>
-                    <tr>
-                      <td>
-                        <b>K1</b> · время
-                        <span className="muted"> — в срок 1, быстрее до 3</span>
-                      </td>
-                      <td className={styles.num}>× {formatNumber(task.k1)}</td>
-                    </tr>
-                    <tr>
-                      <td>
-                        <b>K2</b> · силы
-                        <span className="muted">
-                          {' '}
-                          — объём, сложность, риски
-                        </span>
-                      </td>
-                      <td className={styles.num}>× {formatNumber(task.k2)}</td>
-                    </tr>
-                    <tr>
-                      <td>
-                        <b>K3</b> · попытки
-                        <span className="muted"> — каждая лишняя −15%</span>
-                      </td>
-                      <td className={styles.num}>× {formatNumber(task.k3)}</td>
-                    </tr>
-                    <tr>
-                      <td>
-                        Штраф
-                        <span className="muted"> — только при просрочке</span>
-                      </td>
-                      <td className={styles.num}>− 0</td>
-                    </tr>
-                    <tr className={styles.total}>
-                      <td>Награда (считает сервер)</td>
-                      <td className={styles.num}>{formatMoney(task.price)}</td>
-                    </tr>
-                  </tbody>
-                </table>
-                <p className={`muted ${styles.date}`}>
-                  Создана: {formatDate(task.createdAt)}
-                </p>
-              </Card>
             </div>
           </>
         )}

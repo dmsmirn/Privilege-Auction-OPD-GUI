@@ -1,0 +1,38 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 12px 4px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--tone-bg);
+  color: var(--tone-fg);
+}
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--tone-dot);
+}
+.open {
+  --tone-bg: var(--color-open-bg);
+  --tone-fg: var(--color-open);
+  --tone-dot: var(--color-open);
+}
+.in_progress {
+  --tone-bg: var(--color-work-bg);
+  --tone-fg: var(--color-work);
+  --tone-dot: var(--color-work);
+}
+.review {
+  --tone-bg: var(--color-review-bg);
+  --tone-fg: var(--color-review);
+  --tone-dot: var(--color-review);
+}
+.done {
+  --tone-bg: var(--color-done-bg);
+  --tone-fg: var(--color-done);
+  --tone-dot: var(--color-done);
+}

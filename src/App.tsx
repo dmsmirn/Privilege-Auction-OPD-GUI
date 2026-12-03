@@ -2,7 +2,6 @@ import { Route, Routes } from 'react-router-dom'
 import { RequireAuth, RequireGroup } from './components/Guards'
 import Layout from './components/Layout'
 import AuctionPage from './pages/AuctionPage'
-import DemoPage from './pages/DemoPage'
 import GroupSettingsPage from './pages/GroupSettingsPage'
 import GroupsPage from './pages/GroupsPage'
 import HelpPage from './pages/HelpPage'
@@ -34,7 +33,6 @@ export default function App() {
             <Route path="/review" element={<ReviewPage />} />
             <Route path="/group" element={<GroupSettingsPage />} />
             <Route path="/me" element={<ProfilePage />} />
-            <Route path="/demo" element={<DemoPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Route>

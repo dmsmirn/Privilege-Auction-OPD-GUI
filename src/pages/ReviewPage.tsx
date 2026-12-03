@@ -33,7 +33,7 @@ function ReviewCard({ task }: { task: Task }) {
       <h2 style={{ margin: 0 }}>
         <Link to={`/tasks/${task.id}`}>{task.title}</Link>
       </h2>
-      <div>
+      <label className={extra.field}>
         <span className={extra.label}>Когда сдано</span>
         <select
           className={extra.select}
@@ -47,7 +47,7 @@ function ReviewCard({ task }: { task: Task }) {
             {app.rules.penaltyOff ? ' (штраф отключён)' : ' (штраф)'}
           </option>
         </select>
-      </div>
+      </label>
       {timing === 'late' && !app.rules.penaltyOff && (
         <Input
           label="Насколько просрочено, % от планового времени"

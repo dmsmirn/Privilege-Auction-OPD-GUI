@@ -69,3 +69,28 @@ export function rankInfo(rank: TaskRank | undefined) {
   const key: TaskRank = rank && rank in RANKS ? rank : 'D'
   return { key, ...RANKS[key] }
 }
+
+// «3 ч», «1 д. 2 ч»
+export function formatHours(h: number): string {
+  if (h < 24) return `${h} ч`
+  const d = Math.floor(h / 24)
+  const rest = h % 24
+  return rest ? `${d} д. ${rest} ч` : `${d} д.`
+}
+
+export function formatShortDate(iso: string): string {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return iso
+  return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })
+}
+
+// «5 мин. назад», «вчера», «12 нояб.»
+export function formatAgo(iso: string): string {
+  const diff = Date.now() - new Date(iso).getTime()
+  const min = Math.floor(diff / 60000)
+  if (min < 1) return 'только что'
+  if (min < 60) return `${min} мин. назад`
+  const h = Math.floor(min / 60)
+  if (h < 24) return `${h} ч. назад`
+  return formatShortDate(iso)
+}

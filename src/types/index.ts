@@ -19,6 +19,12 @@ export interface Task {
   createdAt: string
   // плановый срок сдачи (если сервер его присылает)
   deadline?: string
+  // время на выполнение, часов
+  plannedHours?: number
+  // кому назначено, кто назначил и кто проверяет (если известно)
+  assignee?: string
+  assignedBy?: string
+  reviewer?: string
 }
 
 export interface Bid {

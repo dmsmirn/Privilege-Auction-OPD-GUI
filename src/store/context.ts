@@ -55,6 +55,13 @@ export interface HelpRequest {
   demo?: boolean
 }
 
+export interface TaskComment {
+  id: string
+  author: string
+  text: string
+  at: string
+}
+
 export const HELP_SLOTS = 2
 // «помогал этому человеку в течение двух последних дней»
 export const HELP_COOLDOWN_MS = 2 * 24 * 3600 * 1000
@@ -84,6 +91,7 @@ export interface AppState {
   flags: Record<string, TaskFlag>
   // причины форс-мажора, отправленные админу
   forceMajeure: Record<string, string>
+  comments: Record<string, TaskComment[]>
   helpRequests: HelpRequest[]
   // кому и когда помогал текущий пользователь: имя владельца → ISO-дата
   helpedAt: Record<string, string>
@@ -104,6 +112,7 @@ export interface AppActions {
   setRules: (r: Partial<GroupRules>) => void
   addMember: (name: string) => void
   createTask: (t: Task, assignee?: string) => void
+  addComment: (taskId: string, text: string) => void
   takeTask: (id: string) => void
   submitTask: (id: string) => void
   askHelp: (task: { id: string; title: string }, reward: number) => void

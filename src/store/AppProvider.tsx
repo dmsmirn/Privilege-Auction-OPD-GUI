@@ -41,6 +41,7 @@ const EMPTY: AppState = {
   startedAt: {},
   flags: {},
   forceMajeure: {},
+  comments: {},
   helpRequests: DEMO_HELP,
   helpedAt: {},
   shop: [],
@@ -116,6 +117,22 @@ export default function AppProvider({ children }: { children: ReactNode }) {
           assignees: assignee
             ? { ...s.assignees, [t.id]: assignee }
             : s.assignees,
+        })),
+      addComment: (taskId, text) =>
+        setState((s) => ({
+          ...s,
+          comments: {
+            ...s.comments,
+            [taskId]: [
+              ...(s.comments[taskId] ?? []),
+              {
+                id: uid('c'),
+                author: s.session?.name ?? 'Я',
+                text,
+                at: new Date().toISOString(),
+              },
+            ],
+          },
         })),
       takeTask: (id) =>
         setState((s) => ({
