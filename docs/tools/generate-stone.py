@@ -99,33 +99,64 @@ img = Image.fromarray(np.clip(base, 0, 255).astype(np.uint8), 'RGB')
 
 # ---------- бриллианты ----------
 def gem(size, seed):
+    """Необработанный (неогранённый) алмаз: октаэдр, двойник-макла или осколок.
+    Форма неровная, грани разной яркости, слегка матовая поверхность, голубоватый оттенок."""
     r = np.random.default_rng(seed)
     ss = 4; R = size * ss; c = R
     im = Image.new('RGBA', (2 * R, 2 * R), (0, 0, 0, 0)); dr = ImageDraw.Draw(im)
-    n = 8
-    rot = r.uniform(0, math.pi / 4)
-    squash = r.uniform(0.82, 1.0)
-    def pt(rad, ang):
-        return (c + math.cos(ang) * rad * R * 0.96, c + math.sin(ang) * rad * R * 0.96 * squash)
+    kind = r.choice(['octa', 'macle', 'shard', 'chunk'], p=[.4, .15, .2, .25])
+    rot = r.uniform(0, 2 * math.pi)
+    if kind == 'octa':      # ромб/шестиугольник — октаэдр сверху
+        n = 6; stretch = r.uniform(0.7, 1.0)
+        base = [math.pi * 2 * i / n for i in range(n)]
+        rad = [r.uniform(0.78, 1.0) for _ in range(n)]
+    elif kind == 'macle':   # плоский треугольный двойник
+        n = 3; stretch = r.uniform(0.85, 1.0)
+        base = [math.pi * 2 * i / n + r.uniform(-.15, .15) for i in range(n)]
+        rad = [r.uniform(0.85, 1.0) for _ in range(n)]
+    elif kind == 'shard':   # вытянутый осколок
+        n = int(r.integers(4, 6)); stretch = r.uniform(0.4, 0.58)
+        base = sorted(r.uniform(0, 2 * math.pi, n))
+        rad = [r.uniform(0.7, 1.0) for _ in range(n)]
+    else:                   # неправильный обломок
+        n = int(r.integers(5, 8)); stretch = r.uniform(0.7, 0.95)
+        base = sorted(r.uniform(0, 2 * math.pi, n))
+        rad = [r.uniform(0.62, 1.0) for _ in range(n)]
+    pts = []
+    for ang, rr in zip(base, rad):
+        x, y = math.cos(ang) * rr, math.sin(ang) * rr * stretch
+        xr = x * math.cos(rot) - y * math.sin(rot); yr = x * math.sin(rot) + y * math.cos(rot)
+        pts.append((c + xr * R * 0.95, c + yr * R * 0.95))
+    # внутренние точки — естественные сколы граней
+    ctr = (c + r.normal(0, R * 0.08), c + r.normal(0, R * 0.08))
+    inner = []
+    for (x, y) in pts:
+        t = r.uniform(0.35, 0.6)
+        inner.append((ctr[0] + (x - ctr[0]) * t, ctr[1] + (y - ctr[1]) * t))
     light = r.uniform(0, 2 * math.pi)
-    tint = np.array([196, 214, 236]) if r.random() < 0.7 else np.array([214, 206, 232])
+    # голубой оттенок (синий канал заметно выше зелёного)
+    palette = [np.array([150, 192, 246]), np.array([118, 160, 228]), np.array([178, 212, 250])]
     def col(ang, v):
         lv = 0.5 + 0.5 * math.cos(ang - light)
-        k = (0.22 + 0.55 * lv * v + r.uniform(-0.06, 0.06)) * 0.5
-        return tuple(int(np.clip(tint[i] * k, 0, 255)) for i in range(3)) + (255,)
-    outer = [pt(1.0, rot + i * 2 * math.pi / n) for i in range(n)]
-    mid = [pt(0.68, rot + (i + 0.5) * 2 * math.pi / n) for i in range(n)]
-    inner = [pt(0.42, rot + i * 2 * math.pi / n) for i in range(n)]
-    for i in range(n):
-        j = (i + 1) % n
-        a0 = rot + (i + 0.5) * 2 * math.pi / n
-        dr.polygon([outer[i], outer[j], mid[i]], fill=col(a0, 0.9))
-        dr.polygon([outer[i], mid[i], inner[i]], fill=col(a0 - 0.4, 1.0))
-        dr.polygon([outer[j], mid[i], inner[j]], fill=col(a0 + 0.4, 0.8))
-        dr.polygon([inner[i], inner[j], mid[i]], fill=col(a0, 1.15))
-    dr.polygon(inner, fill=col(light, 1.5))
-    # контур огранки
-    dr.line(outer + [outer[0]], fill=(20, 22, 26, 255), width=ss)
+        k = (0.2 + 0.62 * lv * v + r.uniform(-0.1, 0.1)) * 0.66
+        t = palette[int(r.integers(len(palette)))]
+        return tuple(int(np.clip(t[i] * k, 0, 255)) for i in range(3)) + (255,)
+    m = len(pts)
+    for i in range(m):
+        j = (i + 1) % m
+        am = math.atan2((pts[i][1] + pts[j][1]) / 2 - c, (pts[i][0] + pts[j][0]) / 2 - c)
+        # грань у края и внутренний «скол»
+        dr.polygon([pts[i], pts[j], inner[j], inner[i]], fill=col(am, r.uniform(0.7, 1.1)))
+        dr.polygon([inner[i], inner[j], ctr], fill=col(am + r.uniform(-.8, .8), r.uniform(0.8, 1.5)))
+        # тонкая светлая кромка на освещённых рёбрах
+        if math.cos(am - light) > 0.2:
+            dr.line([pts[i], pts[j]], fill=(150, 185, 235, 150), width=max(1, ss // 2))
+    dr.line(pts + [pts[0]], fill=(10, 14, 20, 255), width=ss)
+    im = im.filter(ImageFilter.GaussianBlur(ss * 0.7))   # слегка матовые, скруглённые края
+    # матовая зернистость поверхности
+    a = np.asarray(im).astype(np.float32)
+    a[..., :3] *= (0.86 + 0.28 * r.random(a.shape[:2]))[..., None]
+    im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), 'RGBA')
     return im.resize((2 * size, 2 * size), Image.LANCZOS)
 
 # места: рядом с трещинами, чтобы выглядело органично
@@ -145,6 +176,7 @@ while len(placed) < count and tries < 4000:
 big = {0: 3, 1: 3}
 for k, (x, y) in enumerate(placed):
     size = int(r.choice([16, 20, 26, 32, 40, 50], p=[.2, .24, .22, .16, .12, .06]))
+    size = int(size * 1.3)
     g = gem(size, 500 + k)
     ang = r.uniform(-25, 25)
     g = g.rotate(ang, resample=Image.BICUBIC, expand=True)
@@ -166,7 +198,7 @@ for k, (x, y) in enumerate(placed):
     reg = reg * (1 - alpha[..., None]) + ga[..., :3] * alpha[..., None]
     # неяркий блик
     ctr = np.exp(-(((xx - gw * 0.4) ** 2 + (yy - gh * 0.38) ** 2) / (2 * (size * 0.18) ** 2)))
-    reg += ctr[..., None] * alpha[..., None] * np.array([24, 27, 32])
+    reg += ctr[..., None] * alpha[..., None] * np.array([20, 28, 40])
     img.paste(Image.fromarray(np.clip(reg, 0, 255).astype(np.uint8)), (x0, y0))
 
 # очень мелкие «искры» — крошечные осколки, едва заметные
