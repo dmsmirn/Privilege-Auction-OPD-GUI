@@ -7,6 +7,29 @@ import styles from './LoginPage.module.css'
 
 type Mode = 'login' | 'register'
 
+// Никнеймы, с которыми люди регистрировались, хранятся в браузере (почта → ник)
+const KEY = 'stata-nicknames'
+function readNicknames(): Record<string, string> {
+  try {
+    return JSON.parse(localStorage.getItem(KEY) ?? '{}') as Record<
+      string,
+      string
+    >
+  } catch {
+    return {}
+  }
+}
+function saveNickname(email: string, name: string) {
+  try {
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({ ...readNicknames(), [email.toLowerCase()]: name }),
+    )
+  } catch {
+    // хранилище недоступно — ник просто не запомнится
+  }
+}
+
 export default function LoginPage() {
   const { login } = useApp()
   const navigate = useNavigate()
@@ -21,8 +44,17 @@ export default function LoginPage() {
     e.preventDefault()
     if (!email.includes('@')) return setError('Введите почту')
     if (password.length < 4) return setError('Пароль — минимум 4 символа')
-    if (mode === 'register' && !name.trim()) return setError('Как вас зовут?')
-    login({ name: name.trim() || email.split('@')[0], email })
+    const saved = readNicknames()[email.toLowerCase()]
+    const nick = name.trim() || (mode === 'login' ? saved : undefined)
+    if (!nick) {
+      return setError(
+        mode === 'register'
+          ? 'Придумайте никнейм'
+          : 'Введите никнейм (его запомним для этой почты)',
+      )
+    }
+    saveNickname(email, nick)
+    login({ name: nick, email })
     const from = (location.state as { from?: string } | null)?.from
     navigate(from && from !== '/login' ? from : '/', { replace: true })
   }
@@ -60,14 +92,17 @@ export default function LoginPage() {
         </div>
 
         <form className={styles.form} onSubmit={submit} noValidate>
-          {mode === 'register' && (
-            <Input
-              label="Имя"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              autoComplete="name"
-            />
-          )}
+          <Input
+            label={
+              mode === 'register'
+                ? 'Никнейм'
+                : 'Никнейм (если уже есть — сам подставится)'
+            }
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            autoComplete="nickname"
+            maxLength={24}
+          />
           <Input
             label="Почта"
             type="email"
